@@ -1,0 +1,79 @@
+{
+  "move_in_setup": {
+    "name": "Move-In Setup",
+    "description": "Full home setup for a new move",
+    "icon": "🏠",
+    "steps": [
+      {
+        "step_id": 1,
+        "service_type": "cleaning",
+        "label": "Deep Clean",
+        "depends_on": null,
+        "trigger_message": "Start with a deep clean before anything else"
+      },
+      {
+        "step_id": 2,
+        "service_type": "electrician",
+        "label": "Electrical Check",
+        "depends_on": 1,
+        "trigger_message": "Cleaning done! Now check all wiring and sockets"
+      },
+      {
+        "step_id": 3,
+        "service_type": "appliance_repair",
+        "label": "Appliance Install",
+        "depends_on": 2,
+        "trigger_message": "Electrics verified! Safe to install appliances now"
+      }
+    ]
+  },
+  "post_renovation": {
+    "name": "Post-Renovation Cleanup",
+    "description": "Restore home after renovation work",
+    "icon": "🔨",
+    "steps": [
+      {
+        "step_id": 1,
+        "service_type": "cleaning",
+        "label": "Debris Cleanup",
+        "depends_on": null,
+        "trigger_message": "Clear all debris and dust first"
+      },
+      {
+        "step_id": 2,
+        "service_type": "painter",
+        "label": "Touch-up Painting",
+        "depends_on": 1,
+        "trigger_message": "Clean surfaces ready for touch-up painting"
+      },
+      {
+        "step_id": 3,
+        "service_type": "pest_control",
+        "label": "Pest Treatment",
+        "depends_on": 2,
+        "trigger_message": "Painting done! Schedule pest control before move-in"
+      }
+    ]
+  },
+  "emergency_repair": {
+    "name": "Emergency Repair Bundle",
+    "description": "Urgent fixes for critical home failures",
+    "icon": "🚨",
+    "steps": [
+      {
+        "step_id": 1,
+        "service_type": "plumber",
+        "label": "Stop the Leak",
+        "depends_on": null,
+        "trigger_message": "Plumber dispatched for emergency water leak"
+      },
+      {
+        "step_id": 2,
+        "service_type": "electrician",
+        "label": "Safety Check",
+        "depends_on": 1,
+        "trigger_message": "Leak fixed! Verify no electrical damage from water"
+      }
+    ]
+  }
+}

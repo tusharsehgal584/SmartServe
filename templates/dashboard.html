@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartServe — Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="/" class="logo">⚡ SmartServe</a>
+        <a href="/" class="nav-link">🏠 Find a Service</a>
+        <a href="/orchestration" class="nav-link">🔗 Bundle Tasks</a>
+    </nav>
+
+    <div class="page-wrap">
+
+        <div id="dashboard-loading" style="text-align:center; padding: 60px 0; color: var(--muted);">
+            <div style="font-size: 32px; margin-bottom: 12px;">⏳</div>
+            <div>Loading pipeline...</div>
+        </div>
+
+        <div id="dashboard-content" style="display:none;">
+
+            <div class="dashboard-header">
+                <div>
+                    <h1 id="wf-title">Workflow Pipeline</h1>
+                    <div style="margin-top: 6px;">
+                        <span class="session-id-badge">
+                            🔑 Session: <span id="session-id-display"></span>
+                        </span>
+                    </div>
+                </div>
+                <span class="status-badge" id="overall-status-badge">IN PROGRESS</span>
+            </div>
+
+            <!-- Progress bar -->
+            <div
+                style="background: var(--border); border-radius: 4px; height: 6px; margin-bottom: 28px; overflow: hidden;">
+                <div id="progress-bar" style="background: linear-gradient(90deg, var(--primary), #818cf8);
+           height: 6px; border-radius: 4px; transition: width 0.6s ease; width: 0%;"></div>
+            </div>
+
+            <!-- Pipeline steps -->
+            <div class="pipeline" id="pipeline"></div>
+
+            <!-- Completion banner (hidden until done) -->
+            <div class="completion-banner" id="completion-banner" style="display:none;">
+                <div style="font-size: 48px; margin-bottom: 10px;">🎉</div>
+                <h2>All Tasks Complete!</h2>
+                <p style="margin-bottom: 16px;">Your workflow is fully completed. All providers have confirmed their
+                    work.</p>
+                <a href="/orchestration" style="color: var(--primary); font-weight: 600; font-size: 14px;
+         text-decoration: none; border: 1px solid var(--primary); padding: 8px 20px;
+         border-radius: var(--radius-sm); display: inline-block;">
+                    ← Start Another Bundle
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // Extract session_id from URL
+        const sessionId = window.location.pathname.split('/dashboard/')[1];
+
+        const SERVICE_ICONS = {
+            electrician: '⚡',
+            plumber: '🔧',
+            cleaning: '🧹',
+            appliance_repair: '🔌',
+            carpenter: '🪚',
+            painter: '🎨',
+            pest_control: '🐛',
+            ac_repair: '❄️'
+        };
+
+        async function loadDashboard() {
+            try {
+                const res = await fetch('/status/' + sessionId);
+                if (!res.ok) throw new Error('Session not found');
+                const data = await res.json();
+                renderDashboard(data);
+            } catch (e) {
+                document.getElementById('dashboard-loading').innerHTML =
+                    '<div class="error-card">⚠️ Could not load session. <a href="/orchestration">Start a new workflow →</a></div>';
+            }
+        }
+
+        function renderDashboard(session) {
+            document.getElementById('dashboard-loading').style.display = 'none';
+            document.getElementById('dashboard-content').style.display = 'block';
+
+            // Header
+            document.getElementById('wf-title').textContent = session.workflow_name;
+            document.getElementById('session-id-display').textContent = sessionId;
+            document.title = 'SmartServe — ' + session.workflow_name;
+
+            // Overall status badge
+            const badge = document.getElementById('overall-status-badge');
+            const isDone = session.overall_status === 'COMPLETED';
+            badge.textContent = isDone ? '✅ COMPLETED' : '⏳ IN PROGRESS';
+            badge.className = 'status-badge ' + session.overall_status.toLowerCase();
+
+            // Progress bar
+            const confirmedCount = session.steps.filter(s => s.status === 'CONFIRMED').length;
+            const pct = Math.round((confirmedCount / session.steps.length) * 100);
+            document.getElementById('progress-bar').style.width = pct + '%';
+
+            // Pipeline steps
+            const pipeline = document.getElementById('pipeline');
+            let html = '';
+
+            session.steps.forEach(step => {
+                const prov = step.assigned_provider;
+                const isActive = step.status === 'ACTIVE';
+                const isConfirmed = step.status === 'CONFIRMED';
+                const isPending = step.status === 'PENDING';
+                const icon = SERVICE_ICONS[step.service_type] || '🔧';
+
+                const statusLabel = {
+                    ACTIVE: 'active', CONFIRMED: 'confirmed', PENDING: 'pending'
+                }[step.status] || 'pending';
+
+                const statusText = {
+                    ACTIVE: '🔵 Active', CONFIRMED: '✅ Done', PENDING: '⏳ Pending'
+                }[step.status] || step.status;
+
+                html += `<div class="pipeline-step ${statusLabel}">
+        <div class="step-header">
+          <span class="step-icon">${icon}</span>
+          <span class="step-title">Step ${step.step_id}: ${step.label}</span>
+          <span class="status-tag ${statusLabel}">${statusText}</span>
+        </div>`;
+
+                if (isActive && step.trigger_message) {
+                    html += `<div class="trigger-msg">💬 ${step.trigger_message}</div>`;
+                }
+
+                if (prov) {
+                    const stars = '★'.repeat(Math.round(prov.rating)) + '☆'.repeat(5 - Math.round(prov.rating));
+                    html += `<div class="provider-chip">
+          <span>👤 <strong>${prov.name}</strong></span>
+          <span>${stars} ${prov.rating}</span>
+          <span>·</span>
+          <span>₹${prov.price_per_hour}/hr</span>
+          <span>·</span>
+          <span>~${prov.response_time_min} min</span>
+          <span class="provider-score-chip">Score: ${prov.score}</span>
+        </div>`;
+                } else if (isPending) {
+                    html += `<div style="font-size: 13px; color: var(--muted); margin-bottom: 10px; 
+                 font-style: italic;">Provider will be assigned when this step is triggered.</div>`;
+                }
+
+                if (isActive) {
+                    html += `<button class="btn-confirm"
+                   onclick="confirmStep(${step.step_id})" id="btn-step-${step.step_id}">
+                   ✅ Mark Complete
+                 </button>`;
+                }
+
+                html += `</div>`;
+            });
+
+            pipeline.innerHTML = html;
+
+            // Completion banner
+            if (isDone) {
+                document.getElementById('completion-banner').style.display = 'block';
+            }
+        }
+
+        async function confirmStep(stepId) {
+            const btn = document.getElementById('btn-step-' + stepId);
+            if (btn) { btn.textContent = '⏳ Confirming...'; btn.disabled = true; }
+
+            const res = await fetch('/confirm-step', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId, step_id: stepId })
+            });
+            const data = await res.json();
+
+            if (data.error) {
+                alert('Error: ' + data.error);
+                return;
+            }
+
+            renderDashboard(data.session);
+        }
+
+        // Initial load
+        loadDashboard();
+    </script>
+</body>
+
+</html>

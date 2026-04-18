@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartServe — Find Your Best Home Service</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <a href="/" class="logo">⚡ SmartServe</a>
+    <a href="/orchestration" class="nav-link">🔗 Bundle Tasks</a>
+  </nav>
+
+  <div class="page-wrap">
+    <div class="hero-section">
+      <h1>Find Your Best <span class="highlight">Home Service</span></h1>
+      <p class="subtitle">AI-ranked providers based on <em>your</em> priorities — not ads</p>
+    </div>
+
+    <div class="request-form">
+      <div class="form-group">
+        <label>What service do you need?</label>
+        <select name="service_type" id="service_type" required>
+          <option value="">— Select a service —</option>
+          <option value="electrician">⚡ Electrician</option>
+          <option value="plumber">🔧 Plumber</option>
+          <option value="cleaning">🧹 Cleaning</option>
+          <option value="appliance_repair">🔌 Appliance Repair</option>
+          <option value="carpenter">🪚 Carpenter</option>
+          <option value="painter">🎨 Painter</option>
+          <option value="pest_control">🐛 Pest Control</option>
+          <option value="ac_repair">❄️ AC Repair</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>
+          Urgency Level
+          <span class="urgency-display" id="urgency_display">3 / 5 — Balanced</span>
+        </label>
+        <input type="range" name="urgency" id="urgency" min="1" max="5" value="3" oninput="updateUrgency(this.value)">
+        <div class="slider-labels">
+          <span>😌 Not urgent</span>
+          <span>🚨 EMERGENCY</span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Max Budget (₹/hr)</label>
+          <input type="number" name="max_budget" id="max_budget" value="500" min="100" max="2000">
+        </div>
+        <div class="form-group">
+          <label>Your District</label>
+          <select name="district" id="district">
+            <option value="Koramangala">Koramangala</option>
+            <option value="Indiranagar">Indiranagar</option>
+            <option value="HSR Layout">HSR Layout</option>
+            <option value="Whitefield">Whitefield</option>
+            <option value="Jayanagar">Jayanagar</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="getRecommendation()">
+        🎯 Find Best Provider
+      </button>
+    </div>
+
+    <div id="results"></div>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+</body>
+
+</html>

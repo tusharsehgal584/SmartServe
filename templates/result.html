@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartServe — Search Results</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <a href="/" class="logo">⚡ SmartServe</a>
+    <a href="/" class="nav-link">🏠 New Search</a>
+    <a href="/orchestration" class="nav-link">🔗 Bundle Tasks</a>
+  </nav>
+
+  <div class="page-wrap">
+
+    <div id="result-loading" style="text-align:center; padding: 60px 0; color: var(--muted);">
+      <div class="loading">Fetching recommendation</div>
+    </div>
+
+    <div id="result-content" style="display:none;">
+      <div style="margin-bottom: 24px;">
+        <a href="/" style="font-size: 13px; color: var(--muted); text-decoration: none;">
+          ← Back to search
+        </a>
+      </div>
+      <div id="result-output"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // Parse query params: ?service_type=electrician&urgency=4&max_budget=500&district=Koramangala
+    const params = new URLSearchParams(window.location.search);
+
+    async function fetchResult() {
+      const payload = {
+        service_type: params.get('service_type') || 'electrician',
+        urgency: parseInt(params.get('urgency') || '3'),
+        max_budget: parseFloat(params.get('max_budget') || '999'),
+        district: params.get('district') || 'Koramangala'
+      };
+
+      const res = await fetch('/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      document.getElementById('result-loading').style.display = 'none';
+      document.getElementById('result-content').style.display = 'block';
+
+      if (data.error) {
+        document.getElementById('result-output').innerHTML =
+          `<div class="error-card">⚠️ ${data.error}</div>`;
+        return;
+      }
+
+      renderResults(data, payload);
+    }
+
+    function renderResults(data, payload) {
+      const p = data.top_pick;
+      const stars = '★'.repeat(Math.round(p.rating)) + '☆'.repeat(5 - Math.round(p.rating));
+
+      let html = `
+    <div style="margin-bottom: 20px;">
+      <h2 style="font-family:'Syne',sans-serif; font-size:22px; font-weight:800; margin-bottom:6px;">
+        Results for: ${payload.service_type.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
+      </h2>
+      <div class="weights-badge">
+        ⚖️ Mode: <strong>${data.weights_used.mode}</strong> &nbsp;·&nbsp;
+        Emphasis: ${data.weights_used.emphasis} &nbsp;·&nbsp;
+        ${data.total_found} provider${data.total_found !== 1 ? 's' : ''} found
+      </div>
+    </div>
+
+    <div class="top-pick-card">
+      <div class="pick-badge">🏆 BEST MATCH</div>
+      <div class="provider-name">${p.name}</div>
+      <div class="provider-meta">
+        <span class="stars">${stars}</span> ${p.rating}
+        <span class="sep">·</span> ₹${p.price_per_hour}/hr
+        <span class="sep">·</span> ${p.distance_km} km away
+        <span class="sep">·</span> Arrives in ~${p.response_time_min} min
+        <span class="sep">·</span> ${p.experience_years} yrs experience
+        <span class="sep">·</span> ${p.district}
+      </div>
+      <div class="score-badge">SmartScore: ${p.score} / 100</div>
+      <div class="score-bar-wrap">
+        <div class="score-bar" style="width:0%" data-target="${p.score}"></div>
+      </div>
+
+      <div class="score-breakdown">
+        <div class="breakdown-item">
+          <span class="breakdown-label">Rating</span>
+          <span class="breakdown-score">${p.score_breakdown.rating_score}</span>
+        </div>
+        <div class="breakdown-item">
+          <span class="breakdown-label">Price</span>
+          <span class="breakdown-score">${p.score_breakdown.price_score}</span>
+        </div>
+        <div class="breakdown-item">
+          <span class="breakdown-label">Speed</span>
+          <span class="breakdown-score">${p.score_breakdown.response_score}</span>
+        </div>
+        <div class="breakdown-item">
+          <span class="breakdown-label">Distance</span>
+          <span class="breakdown-score">${p.score_breakdown.distance_score}</span>
+        </div>
+        <div class="breakdown-item">
+          <span class="breakdown-label">Exp.</span>
+          <span class="breakdown-score">${p.score_breakdown.exp_score}</span>
+        </div>
+      </div>
+
+      <button class="btn-book" onclick="alert('✅ Booking confirmed for ${p.name}! (Demo)')">
+        ✅ Book Now — ₹${p.price_per_hour}/hr
+      </button>
+    </div>`;
+
+      if (data.alternatives.length > 0) {
+        html += `<div class="alt-heading">📋 Other Options (${data.alternatives.length})</div>
+      <table class="alt-table">
+        <tr>
+          <th>Provider</th><th>Rating</th><th>Price</th>
+          <th>Distance</th><th>Response</th><th>SmartScore</th>
+        </tr>`;
+
+        data.alternatives.forEach(a => {
+          html += `<tr>
+          <td><strong>${a.name}</strong><br>
+              <small style="color:var(--muted)">${a.district}</small></td>
+          <td>${a.rating}★</td>
+          <td>₹${a.price_per_hour}</td>
+          <td>${a.distance_km} km</td>
+          <td>${a.response_time_min} min</td>
+          <td><span class="score-pill">${a.score}</span></td>
+        </tr>`;
+        });
+        html += '</table>';
+      }
+
+      document.getElementById('result-output').innerHTML = html;
+
+      // Animate score bar
+      setTimeout(() => {
+        document.querySelectorAll('.score-bar[data-target]').forEach(bar => {
+          bar.style.width = bar.dataset.target + '%';
+        });
+      }, 100);
+    }
+
+    fetchResult();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartServe — Bundle Tasks</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="/" class="logo">⚡ SmartServe</a>
+        <a href="/" class="nav-link">🏠 Find a Service</a>
+        <a href="/orchestration" class="nav-link active">🔗 Bundle Tasks</a>
+    </nav>
+
+    <div class="page-wrap-wide">
+
+        <div class="orch-hero">
+            <h1>🔗 Bundle Tasks</h1>
+            <p>Need multiple services? Our orchestration engine sequences them intelligently —<br>
+                each service only triggers when the previous one is confirmed complete.</p>
+        </div>
+
+        <!-- Options panel (hidden until a workflow is selected) -->
+        <div class="wf-options" id="wf-options">
+            <h3 id="wf-options-title">Configure Workflow</h3>
+            <div class="options-row">
+                <div class="form-group">
+                    <label>Urgency Level <span class="urgency-display" id="orch_urgency_display">3/5</span></label>
+                    <input type="range" id="orch_urgency" min="1" max="5" value="3"
+                        oninput="updateOrchUrgency(this.value)">
+                    <div class="slider-labels"><span>😌 Low</span><span>🚨 High</span></div>
+                </div>
+                <div class="form-group">
+                    <label>Budget per service (₹/hr)</label>
+                    <input type="number" id="orch_budget" value="500" min="100" max="2000">
+                </div>
+                <div class="form-group">
+                    <label>Your District</label>
+                    <select id="orch_district">
+                        <option value="Koramangala">Koramangala</option>
+                        <option value="Indiranagar">Indiranagar</option>
+                        <option value="HSR Layout">HSR Layout</option>
+                        <option value="Whitefield">Whitefield</option>
+                        <option value="Jayanagar">Jayanagar</option>
+                    </select>
+                </div>
+            </div>
+            <button type="button" class="btn-primary" id="btn-launch-workflow" onclick="launchSelectedWorkflow()">
+                🚀 Start Workflow
+            </button>
+        </div>
+
+        <!-- Workflow cards populated from Flask template data -->
+        <div class="workflow-grid" id="workflow-grid">
+            {% for key, wf in workflows.items() %}
+            <div class="workflow-card" onclick="selectWorkflow('{{ key }}', '{{ wf.name }}')">
+                <span class="wf-icon">{{ wf.icon if wf.icon else '⚙️' }}</span>
+                <div class="wf-name">{{ wf.name }}</div>
+                <div class="wf-desc">{{ wf.description }}</div>
+                <div class="wf-steps-preview">
+                    {% for step in wf.steps %}
+                    <span class="wf-step-chip">
+                        {{ loop.index }}. {{ step.label }}
+                    </span>
+                    {% endfor %}
+                </div>
+                <div style="margin-top: 4px; font-size: 12px; color: var(--muted);">
+                    {{ wf.steps|length }} steps · dependency-triggered
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- How it works explainer -->
+        <div style="background: var(--surface); border: 1px solid var(--border);
+              border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);">
+            <h3 style="font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700;
+               margin-bottom: 16px;">How Orchestration Works</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px;">
+                <div style="text-align: center; padding: 12px;">
+                    <div style="font-size: 24px; margin-bottom: 8px;">⏳</div>
+                    <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">PENDING</div>
+                    <div style="font-size: 12px; color: var(--muted);">Blocked — waiting for its dependency</div>
+                </div>
+                <div style="text-align: center; padding: 12px;">
+                    <div style="font-size: 24px; margin-bottom: 8px;">🔵</div>
+                    <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">ACTIVE</div>
+                    <div style="font-size: 12px; color: var(--muted);">Triggered — provider assigned, ready to execute
+                    </div>
+                </div>
+                <div style="text-align: center; padding: 12px;">
+                    <div style="font-size: 24px; margin-bottom: 8px;">✅</div>
+                    <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">CONFIRMED</div>
+                    <div style="font-size: 12px; color: var(--muted);">Done — next step is automatically triggered</div>
+                </div>
+                <div style="text-align: center; padding: 12px;">
+                    <div style="font-size: 24px; margin-bottom: 8px;">🎯</div>
+                    <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">COMPLETED</div>
+                    <div style="font-size: 12px; color: var(--muted);">All steps confirmed — workflow done!</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let selectedWorkflow = null;
+
+        function selectWorkflow(key, name) {
+            selectedWorkflow = key;
+            document.getElementById('wf-options-title').textContent = '⚙️ Configure: ' + name;
+            document.getElementById('wf-options').classList.add('open');
+
+            // Scroll to options
+            document.getElementById('wf-options').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // Highlight selected card
+            document.querySelectorAll('.workflow-card').forEach(c => c.style.borderColor = '');
+            event.currentTarget.style.borderColor = 'var(--primary)';
+        }
+
+        function updateOrchUrgency(val) {
+            const labels = ['', 'Not Urgent', 'Low', 'Balanced', 'High', 'EMERGENCY'];
+            document.getElementById('orch_urgency_display').textContent = val + '/5 — ' + labels[val];
+        }
+
+        async function launchSelectedWorkflow() {
+            if (!selectedWorkflow) { alert('Please select a workflow first!'); return; }
+
+            const btn = document.getElementById('btn-launch-workflow');
+            btn.textContent = '⏳ Starting...';
+            btn.disabled = true;
+
+            const payload = {
+                workflow: selectedWorkflow,
+                urgency: parseInt(document.getElementById('orch_urgency').value),
+                budget: parseFloat(document.getElementById('orch_budget').value),
+                district: document.getElementById('orch_district').value
+            };
+
+            const res = await fetch('/start-orchestration', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            if (data.error) {
+                alert('Error: ' + data.error);
+                btn.textContent = '🚀 Start Workflow';
+                btn.disabled = false;
+                return;
+            }
+
+            window.location.href = '/dashboard/' + data.session_id;
+        }
+    </script>
+</body>
+
+</html>
